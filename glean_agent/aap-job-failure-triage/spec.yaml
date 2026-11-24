@@ -1,0 +1,56 @@
+# Glean agent specification: AAP Job Failure Triage
+# Reference: https://developers.glean.com/guides/agents/specification
+#
+# toolProviderId values are tenant-specific. After you add the AAP MCP server
+# as a Glean action pack, replace the REPLACE_WITH_... placeholders with the
+# provider IDs from your tenant (or attach the tools in Agent Builder >
+# Capabilities and re-export). Unresolved providers are dropped on import.
+id: 83e43d91ae1f4388af4a3042e2e7e549
+name: AAP Job Failure Triage
+description: >
+  Triages failed Ansible Automation Platform 2.6 jobs using read-only AAP MCP
+  tools and company knowledge (runbooks, past incidents, owners). Never
+  launches, cancels or relaunches jobs.
+instructionFile: instructions.md
+
+model:
+  mode: ADVANCED
+
+trigger:
+  type: CHAT_MESSAGE
+
+skills:
+  - skills/aap-failure-taxonomy/
+
+tools:
+  # AAP MCP server, job_management toolset: https://<aap-mcp-route>/mcp/job_management
+  - toolProviderId: REPLACE_WITH_AAP_MCP_JOB_MANAGEMENT_PROVIDER_ID
+    selectedTools:
+      - name: jobs_retrieve
+      - name: jobs_stdout_retrieve
+      - name: jobs_job_events_list
+      - name: jobs_job_host_summaries_list
+      - name: jobs_list
+      - name: job_templates_retrieve
+      - name: workflow_jobs_retrieve
+      - name: workflow_jobs_workflow_nodes_list
+      - name: projects_list
+  # AAP MCP server, system_monitoring toolset: https://<aap-mcp-route>/mcp/system_monitoring
+  - toolProviderId: REPLACE_WITH_AAP_MCP_SYSTEM_MONITORING_PROVIDER_ID
+    selectedTools:
+      - name: status_retrieve
+      - name: instance_groups_list
+  # Optional: inventory_management for host facts
+  # - toolProviderId: REPLACE_WITH_AAP_MCP_INVENTORY_PROVIDER_ID
+  #   selectedTools:
+  #     - name: hosts_retrieve
+  #     - name: hosts_ansible_facts_retrieve
+
+# Restrict company knowledge to operational sources. Use {} for unrestricted.
+gleanSearchConfig:
+  datasourceInstances:
+    - confluence
+    - servicenow
+    - github
+    - jira
+    - slack

@@ -1,0 +1,69 @@
+# Deploy the triage bridge next to AAP on OpenShift.
+#   oc new-project aap-triage   (or use the AAP namespace)
+#   oc create secret generic aap-glean-triage --from-env-file=config/triage.env
+#   oc apply -f deploy/openshift/triage-bridge.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aap-glean-triage
+  labels: {app: aap-glean-triage}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: aap-glean-triage}
+  template:
+    metadata:
+      labels: {app: aap-glean-triage}
+    spec:
+      containers:
+        - name: bridge
+          image: quay.io/your-org/aap-glean-triage:0.1.0
+          args: ["serve", "--workers", "2"]
+          envFrom:
+            - secretRef: {name: aap-glean-triage}
+          ports:
+            - {containerPort: 8080, name: http}
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities: {drop: ["ALL"]}
+            seccompProfile: {type: RuntimeDefault}
+          volumeMounts:
+            - {name: reports, mountPath: /opt/app-root/reports}
+      volumes:
+        - name: reports
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aap-glean-triage
+spec:
+  selector: {app: aap-glean-triage}
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+---
+# Only AAP (controller task pods send notifications) may reach the webhook.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: aap-glean-triage-ingress
+spec:
+  podSelector:
+    matchLabels: {app: aap-glean-triage}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: aap   # change to your AAP namespace
+      ports:
+        - {port: 8080, protocol: TCP}

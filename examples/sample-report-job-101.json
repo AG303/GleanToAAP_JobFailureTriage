@@ -1,0 +1,93 @@
+{
+  "generated_at": "2026-11-24T20:38:32+00:00",
+  "environment": "Production",
+  "priority": "P2",
+  "job": {
+    "id": 101,
+    "name": "Prod - Patch RHEL9",
+    "status": "failed",
+    "url": "https://aap.apps.ocp.example.com/execution/jobs/playbook/101/output",
+    "started": "2026-11-24T14:00:00Z",
+    "finished": "2026-11-24T14:03:12Z",
+    "elapsed": 192.4,
+    "launch_type": "scheduled",
+    "scm_revision": "a1b2c3d",
+    "execution_node": "aap-ee-prod-1",
+    "job_explanation": "",
+    "job_template": {
+      "id": 1001,
+      "name": "Prod - Patch RHEL9",
+      "description": null,
+      "playbook": "site.yml",
+      "scm_branch": null,
+      "execution_environment": null,
+      "inventory": null,
+      "project": null,
+      "timeout": 3600,
+      "forks": 25,
+      "become_enabled": null,
+      "last_job_failed": null
+    }
+  },
+  "failed_hosts": [
+    "web03.prod.example.com"
+  ],
+  "recent_failures_same_template": 1,
+  "classification": {
+    "category": "unreachable",
+    "title": "Host unreachable (SSH / WinRM connectivity)",
+    "confidence": "high",
+    "score": 4,
+    "severity": "high",
+    "owner": "Infrastructure",
+    "likely_cause": "The control node could not open a connection to the managed host (host down, firewall, DNS, or SSH daemon).",
+    "remediation": [
+      "Confirm the host is up and reachable from the execution node on port 22/5986.",
+      "Check recent firewall or security group changes.",
+      "Retry only the failed hosts with --limit once connectivity is restored."
+    ],
+    "transient": true,
+    "secondary": [],
+    "evidence": [
+      "fatal: [web03.prod.example.com]: UNREACHABLE! => Failed to connect to the host via ssh",
+      "fatal: [web03.prod.example.com]: UNREACHABLE! => {\"changed\": false, \"msg\": \"Failed to connect to the host via ssh: ssh: connect to host web03.prod.example.com port 22: Connection timed out\", \"unreachable\": true}",
+      "msg: Failed to connect to the host via ssh: Connection timed out"
+    ]
+  },
+  "glean": {
+    "mode": "agent",
+    "run_id": "13166b9c98d149e89b8a4ee3c1c799ec",
+    "summary": "Root cause: SSH blocked by firewall change FW-2231 (see INC0012345). Owner: Network. Retry after revert is safe.",
+    "knowledge": [
+      {
+        "title": "Runbook: SSH unreachable hosts",
+        "url": "https://confluence.example.com/runbooks/ssh-unreachable",
+        "datasource": "confluence",
+        "snippet": "Check bastion and firewall change calendar first.",
+        "updated_at": null
+      },
+      {
+        "title": "INC0012345 web03 unreachable after FW change",
+        "url": "https://example.service-now.com/INC0012345",
+        "datasource": "servicenow",
+        "snippet": "Resolved by reverting rule FW-2231.",
+        "updated_at": null
+      }
+    ],
+    "rejected_tools": [
+      "jobs_relaunch_create"
+    ]
+  },
+  "aap_mcp": {
+    "tools_used": [
+      "jobs_retrieve",
+      "jobs_stdout_retrieve",
+      "jobs_job_events_list",
+      "jobs_job_host_summaries_list",
+      "job_templates_retrieve",
+      "jobs_list",
+      "status_retrieve"
+    ],
+    "warnings": []
+  }
+}

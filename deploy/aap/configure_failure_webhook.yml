@@ -1,0 +1,45 @@
+---
+# One-time setup: create a webhook notification template that posts failed and
+# errored Production jobs to the triage bridge, and attach it at organization
+# level so every Production job template is covered.
+#
+# This playbook needs an org-admin token. The triage bridge itself only uses
+# the separate read-only token.
+#
+#   ansible-galaxy collection install ansible.controller
+#   CONTROLLER_HOST=https://aap.example.com CONTROLLER_OAUTH_TOKEN=... \
+#   TRIAGE_WEBHOOK_TOKEN=... ansible-playbook deploy/aap/configure_failure_webhook.yml
+- name: Configure AAP job failure webhook for Glean triage
+  hosts: localhost
+  gather_facts: false
+  vars:
+    triage_org: Production
+    triage_url: "http://aap-glean-triage.aap-triage.svc:8080/webhook/aap"
+    triage_token: "{{ lookup('env', 'TRIAGE_WEBHOOK_TOKEN') }}"
+  tasks:
+    - name: Webhook notification template (error event only)
+      ansible.controller.notification_template:
+        name: Glean triage - job failed
+        organization: "{{ triage_org }}"
+        notification_type: webhook
+        notification_configuration:
+          url: "{{ triage_url }}"
+          http_method: POST
+          disable_ssl_verification: false
+          headers:
+            Content-Type: application/json
+            X-Triage-Token: "{{ triage_token }}"
+        messages:
+          error:
+            body: >-
+              {"id": {{ '{{' }} job.id {{ '}}' }}, "status": "{{ '{{' }} job.status {{ '}}' }}",
+              "name": "{{ '{{' }} job.name {{ '}}' }}", "url": "{{ '{{' }} url {{ '}}' }}"}
+        state: present
+      no_log: true
+
+    - name: Attach to the organization for failed jobs
+      ansible.controller.organization:
+        name: "{{ triage_org }}"
+        notification_templates_error:
+          - Glean triage - job failed
+        state: present
